@@ -62,7 +62,7 @@ const pause = document.querySelector("#pause");
 const message = document.querySelector("#message");
 const cells = [];
 const randomPiece = () => regular[Math.floor(Math.random() * regular.length)];
-const spriteUrl = kind => "assets/" + kind + ".webp?v=4";
+const spriteUrl = kind => "assets/" + kind + ".webp?v=5";
 const isRail = item => item === "horizontal" || item === "vertical";
 const isBonus = item => isRail(item) || item === "ticket";
 const isFixed = item => item === "gap" || item === "parcel";
