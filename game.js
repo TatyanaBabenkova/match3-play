@@ -2,6 +2,8 @@
 
 const SIZE = 6;
 const TRAIN_MS = 1080;
+const HINT_IDLE_MS = 7000;
+const HINT_SHOW_MS = 2400;
 const STORAGE_KEY = "match3.five-levels.v1";
 const LEGACY_KEY = "rail-match.level-1.v1";
 const regular = ["umbrella", "suitcase", "phones", "camera", "tea"];
@@ -25,7 +27,6 @@ const levels = [
 });
 const board = document.querySelector("#board");
 const modal = document.querySelector("#dialog");
-const hint = document.querySelector("#hint");
 const pause = document.querySelector("#pause");
 const message = document.querySelector("#message");
 const cells = [];
@@ -43,6 +44,7 @@ let selected = null;
 let busy = false;
 let gesture = null;
 let dialogMode = "";
+let hintTimer;
 
 function levelInfo() { return levels[state.level - 1]; }
 function freshState(number = 1) {
@@ -111,16 +113,21 @@ function boxesToOpen(pieces, hits, directOnly = false) {
   for (const index of hits) if (pieces[index] === "parcel") opened.add(index);
   return opened;
 }
-function findMove(pieces) {
+function moveEffect(pieces, a, b) {
+  return isBonus(pieces[a]) || isBonus(pieces[b])
+    ? powerEffect(a,b,pieces) : matchesToEffect(findRuns(pieces),[b,a]);
+}
+function findMove(pieces, from = null) {
   let best = null, bestScore = -1;
   for (let a = 0; a < pieces.length; a++) {
-    const candidates = isRail(pieces[a]) ? [a,a+1,a+SIZE] : [a+1,a+SIZE];
+    if (from !== null && from !== a) continue;
+    const candidates = from === null ? [a+1,a+SIZE] : [a-1,a+1,a-SIZE,a+SIZE];
+    if (isRail(pieces[a])) candidates.unshift(a);
     for (const b of candidates) {
-      if (b >= pieces.length || (a !== b && !canSwap(pieces,a,b))) continue;
+      if (b < 0 || b >= pieces.length || (a !== b && !canSwap(pieces,a,b))) continue;
       const trial = pieces.slice();
       switchPieces(trial, a, b);
-      const effect = isBonus(trial[a]) || isBonus(trial[b])
-        ? powerEffect(a,b,trial) : matchesToEffect(findRuns(trial),[b,a]);
+      const effect = moveEffect(trial,a,b);
       const gain = levelInfo().goal === "parcel" ? boxesToOpen(trial,effect.hits,effect.directOnly).size :
         [...effect.hits].filter(i => trial[i] === "umbrella").length;
       const score = gain*100 + effect.created.size*5 + effect.hits.size;
@@ -182,15 +189,55 @@ function render() {
   const bar = document.querySelector("#goal-bar");
   bar.setAttribute("aria-label",objective);
   bar.max = level.target; bar.value = state.collected;
-  hint.disabled = busy;
   pause.disabled = busy;
 }
 function clearHints() {
-  for (const cell of cells) cell.classList.remove("hinted");
+  clearTimeout(hintTimer);
+  for (const cell of board.querySelectorAll(".hint-action, .hint-result")) {
+    cell.classList.remove("hint-action", "hint-result");
+    cell.style.removeProperty("--hint-x");
+    cell.style.removeProperty("--hint-y");
+    cell.style.removeProperty("--hint-scale");
+    cell.removeAttribute("aria-description");
+  }
+}
+function canShowHint() {
+  return !busy && !gesture && !modal.open && !document.hidden &&
+    state.moves > 0 && state.collected < levelInfo().target;
+}
+function restartHintTimer() {
+  clearHints();
+  if (canShowHint()) hintTimer = setTimeout(showIdleHint, HINT_IDLE_MS);
+}
+function showIdleHint() {
+  if (!canShowHint()) return;
+  const pair = (selected !== null && findMove(state.pieces, selected)) || findMove(state.pieces);
+  if (!pair) return;
+  const [a,b] = pair;
+  const trial = state.pieces.slice();
+  switchPieces(trial,a,b);
+  const effect = moveEffect(trial,a,b);
+  // The field still shows the pieces at their positions before the swap.
+  for (const i of effect.hits) {
+    if (effect.created.has(i) || isFixed(trial[i])) continue;
+    const origin = i === a ? b : i === b ? a : i;
+    cells[origin].classList.add("hint-result");
+  }
+  for (const i of new Set(pair)) {
+    const other = i === a ? b : a;
+    const cell = cells[i];
+    cell.style.setProperty("--hint-x", (col(other) - col(i)) * 13 + "%");
+    cell.style.setProperty("--hint-y", (row(other) - row(i)) * 13 + "%");
+    if (a === b) cell.style.setProperty("--hint-scale", "1.09");
+    cell.setAttribute("aria-description", a === b ? "Нажми, чтобы запустить поезд." :
+      "Поменяй с фишкой в ряду " + (row(other)+1) + ", столбце " + (col(other)+1) + ".");
+    cell.classList.add("hint-action");
+  }
+  hintTimer = setTimeout(restartHintTimer, HINT_SHOW_MS);
 }
 function setSelected(index) {
   selected = index;
-  clearHints();
+  restartHintTimer();
   render();
 }
 function matchesToEffect(runs, preferred) {
@@ -342,27 +389,26 @@ async function move(a, b, tapRail = false) {
     setSelected(null); message.textContent = "Здесь ряд не складывается. Попробуй другую пару."; return;
   }
   busy = true; setSelected(null); state.moves--;
-  const special = !regular.includes(state.pieces[a]) || !regular.includes(state.pieces[b]);
   if (a !== b) switchPieces(state.pieces, a, b);
   message.textContent = "Ищи следующий ряд из трёх.";
   render();
   await delay(115);
-  const effect = special ? powerEffect(a,b,state.pieces) : matchesToEffect(findRuns(state.pieces), [b,a]);
-  await settle(effect);
+  await settle(moveEffect(state.pieces,a,b));
   if (state.collected < levelInfo().target && state.moves > 0) ensureMove();
   busy = false; render(); save();
   if (state.collected >= levelInfo().target) showDialog("win");
   else if (state.moves === 0) showDialog("lose");
+  else restartHintTimer();
 }
 function choose(i) {
   if (busy || modal.open || isFixed(state.pieces[i])) return;
-  clearHints();
   if (selected !== null && neighbors(selected, i)) { move(selected, i); return; }
   if (isRail(state.pieces[i])) { move(i, i, true); return; }
   setSelected(selected === i ? null : i);
   if (state.pieces[i] === "ticket") message.textContent = "Выбери соседнюю фишку для билета.";
 }
 function showDialog(mode) {
+  clearHints();
   dialogMode = mode;
   const level = levelInfo();
   const last = state.level === levels.length;
@@ -393,6 +439,7 @@ function levelMessage() {
 function startLevel(number) {
   state = freshState(number); modal.close(); setSelected(null);
   message.textContent = levelMessage(); save();
+  restartHintTimer();
 }
 for (let i = 0; i < SIZE * SIZE; i++) {
   const button = document.createElement("button");
@@ -418,7 +465,9 @@ board.addEventListener("pointerdown", event => {
   board.setPointerCapture(event.pointerId);
 });
 board.addEventListener("pointercancel", () => { gesture = null; });
-board.addEventListener("lostpointercapture", () => { gesture = null; });
+board.addEventListener("lostpointercapture", () => {
+  if (gesture) { gesture = null; restartHintTimer(); }
+});
 board.addEventListener("pointerup", event => {
   if (!gesture || gesture.id !== event.pointerId) return;
   const { i, x, y } = gesture; gesture = null;
@@ -427,15 +476,14 @@ board.addEventListener("pointerup", event => {
   const step = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * SIZE;
   if (cells[i+step] && neighbors(i,i+step)) move(i,i+step);
 });
-hint.addEventListener("click", () => {
-  if (busy) return;
-  setSelected(null);
-  const pair = findMove(state.pieces);
-  if (pair) {
-    for (const i of pair) cells[i].classList.add("hinted");
-    message.textContent = pair[0] === pair[1] ? "Нажми на выделенные рельсы." : "Смахни одну выделенную фишку к другой.";
-  }
-});
+document.addEventListener("pointerdown", clearHints, true);
+document.addEventListener("pointerup", restartHintTimer);
+document.addEventListener("pointercancel", restartHintTimer);
+document.addEventListener("keydown", restartHintTimer);
+document.addEventListener("visibilitychange", restartHintTimer);
+window.addEventListener("pagehide", clearHints);
+window.addEventListener("pageshow", restartHintTimer);
+modal.addEventListener("close", restartHintTimer);
 pause.addEventListener("click", () => { if (!busy) showDialog("pause"); });
 document.querySelector("#primary").addEventListener("click", () => {
   if (dialogMode === "pause") { modal.close(); return; }
@@ -447,3 +495,4 @@ render();
 message.textContent = levelMessage();
 if (state.collected >= levelInfo().target) showDialog("win");
 else if (state.moves === 0) showDialog("lose");
+else restartHintTimer();

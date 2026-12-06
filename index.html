@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#241529">
   <title>Три в ряд · Уровень 1</title>
   <link rel="icon" href="assets/umbrella.webp" type="image/webp">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script defer src="feedback.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
   <main class="game" aria-label="Три в ряд">
@@ -28,7 +28,6 @@
       <div class="board" id="board" role="group" aria-label="Игровое поле, шесть рядов по шесть фишек"></div>
       <p class="message" id="message" role="status">Меняй соседние фишки местами, чтобы собрать три в ряд.</p>
       <nav class="controls" aria-label="Управление игрой">
-        <button id="hint" type="button"><span class="bulb" aria-hidden="true"></span>Подсказка</button>
         <button id="pause" type="button"><span class="pause-icon" aria-hidden="true"></span>Пауза</button>
       </nav>
     </section>
