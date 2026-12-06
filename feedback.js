@@ -80,6 +80,9 @@ const feedback = (() => {
         rustle(time + step, .06, 860, .18);
         rustle(time + step + .073, .045, 1300, .13);
       }
+    } else if (kind === "ticket") {
+      tone(time, .20, 740, 780, .07, .018);
+      tone(time + .12, .26, 990, 1040, .055, .025);
     } else if (kind === "parcel") {
       rustle(time, .10, 2500, .22);
       rustle(time + .065, .14, 1550, .18);

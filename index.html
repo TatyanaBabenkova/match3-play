@@ -3,38 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#241529">
+  <meta name="theme-color" content="#18232d">
   <title>Три в ряд · Уровень 1</title>
-  <link rel="icon" href="assets/umbrella.webp" type="image/webp">
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script defer src="feedback.js"></script>
-  <script defer src="game.js?v=3"></script>
+  <link rel="icon" href="assets/umbrella.webp?v=4" type="image/webp">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script defer src="feedback.js?v=4"></script>
+  <script defer src="game.js?v=4"></script>
 </head>
 <body>
   <main class="game" aria-label="Три в ряд">
-    <div class="window" role="img" aria-label="Вид из окна купе: вечерняя река и берёзы"></div>
+    <header class="panorama">
+      <div class="window" role="img" aria-label="Вид из окна купе на вечернюю реку и берёзы"></div>
+      <button id="pause" type="button" aria-label="Пауза" title="Пауза"><span class="pause-icon" aria-hidden="true"></span></button>
+      <div class="level-line">
+        <h1 id="level-title">Уровень 1</h1>
+        <span class="level-total">из 20</span>
+      </div>
+    </header>
     <section class="play" aria-labelledby="level-title">
-      <header class="topline">
-        <h1 id="level-title">Уровень <span>1</span></h1>
-        <div class="moves">Ходы <strong id="moves">10</strong></div>
-      </header>
       <div class="objective">
-        <img id="goal-icon" src="assets/umbrella.webp" alt="">
+        <img id="goal-icon" src="assets/umbrella.webp?v=4" alt="">
         <div class="objective-main">
           <div class="goal-line"><strong id="goal-title">Собери зонты</strong><span id="goal-count" aria-live="polite">0 из 6</span></div>
           <progress id="goal-bar" max="6" value="0" aria-label="Собрано зонтов"></progress>
+          <div class="goals" id="goals" aria-live="polite" hidden></div>
         </div>
+        <div class="moves"><span>Ходы</span><strong id="moves">10</strong></div>
       </div>
       <div class="board" id="board" role="group" aria-label="Игровое поле, шесть рядов по шесть фишек"></div>
       <p class="message" id="message" role="status">Меняй соседние фишки местами, чтобы собрать три в ряд.</p>
-      <nav class="controls" aria-label="Управление игрой">
-        <button id="pause" type="button"><span class="pause-icon" aria-hidden="true"></span>Пауза</button>
-      </nav>
     </section>
   </main>
   <dialog id="dialog">
     <div class="dialog-body">
-      <img class="dialog-icon" id="dialog-icon" src="assets/umbrella.webp" alt="">
+      <img class="dialog-icon" id="dialog-icon" src="assets/umbrella.webp?v=4" alt="">
       <h2 id="dialog-title"></h2>
       <p id="dialog-text"></p>
       <div id="feedback-options" hidden>
