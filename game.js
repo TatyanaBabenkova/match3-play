@@ -439,6 +439,9 @@ function levelMessage() {
 function startLevel(number) {
   state = freshState(number); modal.close(); setSelected(null);
   message.textContent = levelMessage(); save();
+}
+function resumeGame() {
+  modal.close();
   restartHintTimer();
 }
 for (let i = 0; i < SIZE * SIZE; i++) {
@@ -483,14 +486,16 @@ document.addEventListener("keydown", restartHintTimer);
 document.addEventListener("visibilitychange", restartHintTimer);
 window.addEventListener("pagehide", clearHints);
 window.addEventListener("pageshow", restartHintTimer);
-modal.addEventListener("close", restartHintTimer);
 pause.addEventListener("click", () => { if (!busy) showDialog("pause"); });
 document.querySelector("#primary").addEventListener("click", () => {
-  if (dialogMode === "pause") { modal.close(); return; }
+  if (dialogMode === "pause") { resumeGame(); return; }
   startLevel(dialogMode === "win" ? state.level % levels.length + 1 : state.level);
 });
 document.querySelector("#secondary").addEventListener("click", () => startLevel(state.level));
-modal.addEventListener("cancel", event => { if (dialogMode !== "pause") event.preventDefault(); });
+modal.addEventListener("cancel", event => {
+  event.preventDefault();
+  if (dialogMode === "pause") resumeGame();
+});
 render();
 message.textContent = levelMessage();
 if (state.collected >= levelInfo().target) showDialog("win");
